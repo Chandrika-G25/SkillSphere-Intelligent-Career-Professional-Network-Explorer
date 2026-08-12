@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block page_title %}Profile: {{ person.name }}{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Profile Header Card -->
+  <div class="col-lg-4">
+    <div class="glass-card text-center p-4">
+      <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3 fw-bold display-4" style="width: 90px; height: 90px;">
+        {{ person.name[0] }}
+      </div>
+      <h3 class="fw-bold text-white mb-1">{{ person.name }}</h3>
+      <p class="text-white fw-bold mb-2">{{ person.designation }}</p>
+
+      {% if company %}
+      <div class="badge bg-purple px-3 py-2 mb-3" style="background:#8b5cf6;">
+        <i class="fa-solid fa-building me-1"></i> Works at {{ company.name }}
+      </div>
+      {% endif %}
+
+      <div class="text-white-50 small mb-2"><i class="fa-solid fa-envelope me-2 text-info"></i> {{ person.email }}</div>
+      <div class="text-white fw-semibold small mb-2"><i class="fa-solid fa-location-dot me-2 text-danger"></i> {{ person.city }}</div>
+      <div class="text-white-50 small mb-4"><i class="fa-solid fa-briefcase me-2 text-warning"></i> {{ person.experience }} Years Experience</div>
+
+      <div class="d-grid gap-2">
+        <a href="{{ url_for('recommendations.job_recommendations', person_id=person.id) }}" class="btn btn-primary btn-sm rounded-pill">
+          <i class="fa-solid fa-bullseye me-1"></i> Match Jobs (Multi-hop)
+        </a>
+        <a href="{{ url_for('recommendations.friend_recommendations', person_id=person.id) }}" class="btn btn-outline-info btn-sm rounded-pill">
+          <i class="fa-solid fa-user-plus me-1"></i> Friend Recommendations (2nd Degree)
+        </a>
+        <a href="{{ url_for('recommendations.skill_gap_analyzer', person_id=person.id) }}" class="btn btn-outline-success btn-sm rounded-pill">
+          <i class="fa-solid fa-graduation-cap me-1"></i> Skill Gap Analyzer
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Profile Graph Details -->
+  <div class="col-lg-8">
+    <!-- Skills -->
+    <div class="glass-card mb-4">
+      <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-code text-success me-2"></i> Graph Skills <code class="text-info font-monospace">(Person)-[:HAS_SKILL]->(Skill)</code></h5>
+      <div>
+        {% for skill in skills %}
+        <span class="skill-chip matching fs-6 py-2 px-3 mb-2">
+          <i class="fa-solid fa-check me-1"></i> {{ skill.name }}
+          <small class="text-muted ms-1">({{ skill.category }})</small>
+        </span>
+        {% else %}
+        <p class="text-muted">No skills logged.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Certifications -->
+    <div class="glass-card mb-4">
+      <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-award text-warning me-2"></i> Certifications <code class="text-info font-monospace">(Person)-[:EARNED]->(Certification)</code></h5>
+      <div class="row g-3">
+        {% for cert in certifications %}
+        <div class="col-md-6">
+          <div class="p-3 rounded bg-dark border border-secondary">
+            <div class="fw-bold text-light">{{ cert.title }}</div>
+            <small class="text-muted">{{ cert.provider }}</small>
+          </div>
+        </div>
+        {% else %}
+        <p class="text-muted ps-3">No certifications recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Connections -->
+    <div class="glass-card">
+      <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-users text-primary me-2"></i> Professional Network Connections <code class="text-info font-monospace">(Person)-[:KNOWS]->(Person)</code></h5>
+      <div class="row g-3">
+        {% for conn in connections %}
+        <div class="col-md-6">
+          <div class="p-3 rounded bg-dark border border-secondary d-flex align-items-center justify-content-between">
+            <div>
+              <a href="{{ url_for('people.detail', person_id=conn.id) }}" class="fw-bold text-info text-decoration-none">{{ conn.name }}</a>
+              <div class="small text-muted">{{ conn.designation }}</div>
+            </div>
+            <a href="{{ url_for('people.detail', person_id=conn.id) }}" class="btn btn-outline-secondary btn-sm"><i class="fa-solid fa-arrow-right"></i></a>
+          </div>
+        </div>
+        {% else %}
+        <p class="text-muted ps-3">No direct connections recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

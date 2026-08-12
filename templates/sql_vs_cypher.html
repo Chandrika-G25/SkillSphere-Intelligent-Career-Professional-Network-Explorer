@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block page_title %}RDBMS SQL vs CognoDB Cypher Comparison{% endblock %}
+
+{% block content %}
+<div class="glass-card mb-4 p-4">
+  <div class="row align-items-center">
+    <div class="col-lg-8">
+      <h3 class="fw-bold text-white mb-2"><i class="fa-solid fa-code-compare text-warning me-2"></i> Why Graph Database Beats Relational SQL</h3>
+      <p class="text-muted mb-0">
+        Relational databases (PostgreSQL, MySQL) store relationships implicitly using Foreign Keys across junction tables. Computing multi-hop recommendations (like friend-of-friend or multi-level skill matches) requires exponential <code>JOIN</code> operations, leading to query performance degradation as the network grows.
+      </p>
+    </div>
+    <div class="col-lg-4 text-end">
+      <div class="p-3 bg-dark rounded border border-warning">
+        <div class="text-warning fw-bold fs-5">Index-Free Adjacency</div>
+        <small class="text-muted">Graph nodes store direct memory pointers to connected nodes ($O(1)$ edge traversal vs $O(N \log N)$ SQL JOIN lookup).</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scenario 1: Multi-hop Job Recommendations -->
+<div class="glass-card mb-4">
+  <h4 class="fw-bold text-white mb-3"><i class="fa-solid fa-bullseye text-primary me-2"></i> Scenario 1: Multi-hop Job Recommendation Engine</h4>
+  <p class="text-muted small mb-3">Goal: Find job postings matching a candidate's skills, compute match percentages, and retrieve company metadata.</p>
+
+  <div class="row g-4">
+    <!-- SQL Side -->
+    <div class="col-md-6">
+      <div class="p-3 bg-dark rounded border border-danger h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-danger">Relational SQL (Complex 5-Table JOIN)</span>
+          <small class="text-muted">High Latency / Rigid Schema</small>
+        </div>
+<pre class="text-danger font-monospace small mb-0">
+SELECT j.id, j.title, c.name AS company,
+       COUNT(DISTINCT ps.skill_id) AS matching_skills,
+       req.total_required,
+       ROUND((COUNT(DISTINCT ps.skill_id)::float / req.total_required) * 100, 1) AS match_pct
+FROM jobs j
+JOIN companies c ON j.company_id = c.id
+JOIN job_skills js ON j.id = js.job_id
+JOIN person_skills ps ON js.skill_id = ps.skill_id
+JOIN (
+    SELECT job_id, COUNT(*) AS total_required
+    FROM job_skills GROUP BY job_id
+) req ON j.id = req.job_id
+WHERE ps.person_id = 'person_42'
+GROUP BY j.id, j.title, c.name, req.total_required
+ORDER BY match_pct DESC;
+</pre>
+      </div>
+    </div>
+
+    <!-- Cypher Side -->
+    <div class="col-md-6">
+      <div class="p-3 bg-dark rounded border border-success h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success">CognoDB Cypher (Declarative Pattern)</span>
+          <small class="text-muted">Index-Free / $O(1)$ Traversal</small>
+        </div>
+<pre class="text-success font-monospace small mb-0">
+MATCH (p:Person {id: $person_id})-[:HAS_SKILL]->(s:Skill)
+MATCH (j:Job)-[:REQUIRES]->(s)
+OPTIONAL MATCH (c:Company)-[:POSTED]->(j)
+WITH j, c, count(distinct s) as matching_count
+MATCH (j)-[:REQUIRES]->(req:Skill)
+WITH j, c, matching_count, count(distinct req) as total_required
+WHERE matching_count > 0
+RETURN j.title, c.name, matching_count, total_required,
+       round((toFloat(matching_count) / total_required) * 100, 1) as match_percentage
+ORDER BY match_percentage DESC;
+</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scenario 2: Friend-of-Friend Recommendation -->
+<div class="glass-card mb-4">
+  <h4 class="fw-bold text-white mb-3"><i class="fa-solid fa-users text-info me-2"></i> Scenario 2: Friend-of-Friend (2nd Degree Network)</h4>
+  <p class="text-muted small mb-3">Goal: Discover 2nd degree friends excluding direct connections, ranking by mutual friend count.</p>
+
+  <div class="row g-4">
+    <!-- SQL Side -->
+    <div class="col-md-6">
+      <div class="p-3 bg-dark rounded border border-danger h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-danger">Relational SQL (Self-JOIN + Subquery Filter)</span>
+        </div>
+<pre class="text-danger font-monospace small mb-0">
+SELECT fof.person_b_id AS fof_id, COUNT(DISTINCT f1.person_b_id) AS mutual_count
+FROM connections f1
+JOIN connections fof ON f1.person_b_id = fof.person_a_id
+WHERE f1.person_a_id = 'person_12'
+  AND fof.person_b_id <> 'person_12'
+  AND fof.person_b_id NOT IN (
+      SELECT person_b_id FROM connections WHERE person_a_id = 'person_12'
+  )
+GROUP BY fof.person_b_id
+ORDER BY mutual_count DESC;
+</pre>
+      </div>
+    </div>
+
+    <!-- Cypher Side -->
+    <div class="col-md-6">
+      <div class="p-3 bg-dark rounded border border-success h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success">CognoDB Cypher (2-Hop Match)</span>
+        </div>
+<pre class="text-success font-monospace small mb-0">
+MATCH (p:Person {id: $person_id})-[:KNOWS]->(f:Person)-[:KNOWS]->(fof:Person)
+WHERE fof.id <> $person_id AND NOT (p)-[:KNOWS]->(fof)
+RETURN fof, count(distinct f) as mutual_count, collect(distinct f) as mutual_friends
+ORDER BY mutual_count DESC;
+</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scenario 3: Shortest Learning Path -->
+<div class="glass-card">
+  <h4 class="fw-bold text-white mb-3"><i class="fa-solid fa-route text-warning me-2"></i> Scenario 3: Variable-Length Shortest Path Search</h4>
+  <p class="text-muted small mb-3">Goal: Find shortest skill transition sequence between arbitrary skill nodes.</p>
+
+  <div class="row g-4">
+    <!-- SQL Side -->
+    <div class="col-md-6">
+      <div class="p-3 bg-dark rounded border border-danger h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-danger">Relational SQL (Recursive CTE / Graph Traversal in SQL)</span>
+        </div>
+<pre class="text-danger font-monospace small mb-0">
+WITH RECURSIVE skill_path AS (
+    SELECT skill_a, skill_b, ARRAY[skill_a, skill_b] AS path, 1 AS depth
+    FROM skill_relations WHERE skill_a = 'python'
+    UNION ALL
+    SELECT sr.skill_a, sr.skill_b, sp.path || sr.skill_b, sp.depth + 1
+    FROM skill_relations sr
+    JOIN skill_path sp ON sr.skill_a = sp.skill_b
+    WHERE NOT (sr.skill_b = ANY(sp.path)) AND sp.depth < 5
+)
+SELECT path FROM skill_path WHERE skill_b = 'cloud_architecture'
+ORDER BY depth ASC LIMIT 1;
+</pre>
+      </div>
+    </div>
+
+    <!-- Cypher Side -->
+    <div class="col-md-6">
+      <div class="p-3 bg-dark rounded border border-success h-100">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="badge bg-success">CognoDB Cypher (Built-in shortestPath)</span>
+        </div>
+<pre class="text-success font-monospace small mb-0">
+MATCH (s1:Skill {id: $start_skill}), (s2:Skill {id: $target_skill})
+MATCH p = shortestPath((s1)-[:RELATED_TO*..5]-(s2))
+RETURN [n IN nodes(p) | n.name] as path;
+</pre>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+
+{% block page_title %}Interactive Professional Network Visualizer{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Visualizer Controls & Canvas -->
+  <div class="col-lg-8 col-xl-9">
+    <div class="glass-card mb-3 p-3 d-flex flex-wrap align-items-center justify-content-between gap-3">
+      <div class="d-flex align-items-center gap-2">
+        <label class="text-light fw-semibold me-2 mb-0"><i class="fa-solid fa-filter me-1 text-primary"></i> Filter Node Type:</label>
+        <button class="btn btn-sm btn-outline-light {% if filter_type == 'all' %}active{% endif %}" onclick="filterGraphNodes('all')">All</button>
+        <button class="btn btn-sm btn-outline-primary {% if filter_type == 'Person' %}active{% endif %}" onclick="filterGraphNodes('Person')">People</button>
+        <button class="btn btn-sm btn-outline-success {% if filter_type == 'Skill' %}active{% endif %}" onclick="filterGraphNodes('Skill')">Skills</button>
+        <button class="btn btn-sm btn-outline-purple {% if filter_type == 'Company' %}active{% endif %}" style="color:#a855f7; border-color:#a855f7;" onclick="filterGraphNodes('Company')">Companies</button>
+        <button class="btn btn-sm btn-outline-warning {% if filter_type == 'Job' %}active{% endif %}" onclick="filterGraphNodes('Job')">Jobs</button>
+        <button class="btn btn-sm btn-outline-danger {% if filter_type == 'Certification' %}active{% endif %}" onclick="filterGraphNodes('Certification')">Certifications</button>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button class="btn btn-sm btn-secondary" onclick="resetGraphZoom()"><i class="fa-solid fa-expand me-1"></i> Fit View</button>
+        <button class="btn btn-sm btn-outline-secondary" onclick="toggleGraphPhysics()"><i class="fa-solid fa-atom me-1"></i> Toggle Physics</button>
+      </div>
+    </div>
+
+    <div class="position-relative">
+      <div id="graph-canvas"></div>
+      <div id="graph-loading" class="position-absolute top-50 start-50 translate-middle text-center" style="display:none;">
+        <div class="spinner-border text-primary" role="status"></div>
+        <div class="text-light mt-2 fw-semibold">Loading Graph Topology...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Drawer: Node Inspector & Legend -->
+  <div class="col-lg-4 col-xl-3">
+    <!-- Node Info Drawer -->
+    <div id="node-info-card" class="glass-card mb-4" style="display:none;">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <span id="info-group" class="badge bg-primary px-3 py-1">Node</span>
+      </div>
+      <h4 id="info-title" class="fw-bold text-white mb-2">Selected Node</h4>
+      <div id="info-details" class="text-muted small">
+        Click any node in the canvas to inspect its properties and relationships.
+      </div>
+    </div>
+
+    <!-- Legend Card -->
+    <div class="glass-card">
+      <h5 class="fw-bold text-white mb-3"><i class="fa-solid fa-palette me-2 text-info"></i> Node Legend</h5>
+      <ul class="list-unstyled mb-0">
+        <li class="d-flex align-items-center gap-2 mb-2">
+          <span class="rounded-circle d-inline-block" style="width:14px; height:14px; background:#3b82f6;"></span>
+          <span class="text-light fw-medium">Person</span>
+        </li>
+        <li class="d-flex align-items-center gap-2 mb-2">
+          <span class="rounded-circle d-inline-block" style="width:14px; height:14px; background:#10b981;"></span>
+          <span class="text-light fw-medium">Skill</span>
+        </li>
+        <li class="d-flex align-items-center gap-2 mb-2">
+          <span class="rounded-circle d-inline-block" style="width:14px; height:14px; background:#8b5cf6;"></span>
+          <span class="text-light fw-medium">Company</span>
+        </li>
+        <li class="d-flex align-items-center gap-2 mb-2">
+          <span class="rounded-circle d-inline-block" style="width:14px; height:14px; background:#f59e0b;"></span>
+          <span class="text-light fw-medium">Job</span>
+        </li>
+        <li class="d-flex align-items-center gap-2">
+          <span class="rounded-circle d-inline-block" style="width:14px; height:14px; background:#ec4899;"></span>
+          <span class="text-light fw-medium">Certification</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/graph_viz.js') }}"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    initGraphVisualizer("{{ filter_type }}");
+  });
+</script>
+{% endblock %}

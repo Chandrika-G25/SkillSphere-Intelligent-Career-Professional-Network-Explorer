@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SkillSphere - Intelligent Career & Network Explorer{% endblock %}</title>
+
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Bootstrap 5 & Custom CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+
+  <!-- Vis.js & Chart.js -->
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+  <!-- Sidebar Navigation -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <i class="fa-solid fa-diagram-project text-primary fs-3"></i>
+      <span>SkillSphere</span>
+    </div>
+    <ul class="sidebar-nav">
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'dashboard.index' %}active{% endif %}" href="{{ url_for('dashboard.index') }}">
+          <i class="fa-solid fa-chart-pie"></i>
+          <span>Dashboard</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint in ['people.directory', 'people.detail'] %}active{% endif %}" href="{{ url_for('people.directory') }}">
+          <i class="fa-solid fa-users"></i>
+          <span>Directory</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'jobs.list_jobs' %}active{% endif %}" href="{{ url_for('jobs.list_jobs') }}">
+          <i class="fa-solid fa-briefcase"></i>
+          <span>Job Board</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'recommendations.job_recommendations' %}active{% endif %}" href="{{ url_for('recommendations.job_recommendations') }}">
+          <i class="fa-solid fa-bullseye"></i>
+          <span>Job Matcher</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'recommendations.skill_gap_analyzer' %}active{% endif %}" href="{{ url_for('recommendations.skill_gap_analyzer') }}">
+          <i class="fa-solid fa-graduation-cap"></i>
+          <span>Skill Gap Analyzer</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'recommendations.friend_recommendations' %}active{% endif %}" href="{{ url_for('recommendations.friend_recommendations') }}">
+          <i class="fa-solid fa-user-plus"></i>
+          <span>Friend Recommendations</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'recommendations.career_path_explorer' %}active{% endif %}" href="{{ url_for('recommendations.career_path_explorer') }}">
+          <i class="fa-solid fa-route"></i>
+          <span>Career Path Explorer</span>
+        </a>
+      </li>
+      <li class="nav-item">
+        <a class="nav-link {% if request.endpoint == 'network.visualizer' %}active{% endif %}" href="{{ url_for('network.visualizer') }}">
+          <i class="fa-solid fa-circle-nodes"></i>
+          <span>Network Visualizer</span>
+        </a>
+    </ul>
+  </aside>
+
+  <!-- Main Wrapper -->
+  <div class="main-wrapper">
+    <header class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button id="sidebar-toggle" class="btn btn-outline-light d-lg-none">
+          <i class="fa-solid fa-bars"></i>
+        </button>
+        <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="d-flex align-items-center gap-3">
+        {% if is_mock_mode %}
+          <span class="status-badge mock" title="Running local mock graph fallback mode. Provide COGNODB_URI in .env to connect live.">
+            <i class="fa-solid fa-database"></i> Mock Engine
+          </span>
+        {% else %}
+          <span class="status-badge live" title="Connected directly to CognoDB Cloud instance">
+            <i class="fa-solid fa-circle-check"></i> CognoDB Cloud Active
+          </span>
+        {% endif %}
+      </div>
+    </header>
+
+    {% block content %}{% endblock %}
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

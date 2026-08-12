@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block page_title %}Job Board & Skill Requirements{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  {% for jitem in jobs %}
+  <div class="col-md-6 col-lg-6">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <div>
+            <h5 class="fw-bold text-white mb-1">{{ jitem.job.title }}</h5>
+            {% if jitem.company %}
+            <span class="text-purple fw-semibold" style="color: #a855f7;">
+              <i class="fa-solid fa-building me-1"></i> {{ jitem.company.name }}
+            </span>
+            {% endif %}
+          </div>
+          <span class="badge bg-success px-3 py-2 fs-6">{{ jitem.job.salary }}</span>
+        </div>
+
+        <div class="d-flex gap-3 small mb-3">
+          <span class="text-white fw-semibold"><i class="fa-solid fa-location-dot me-1 text-danger"></i> {{ jitem.job.location }}</span>
+          <span class="text-white-50"><i class="fa-solid fa-briefcase me-1 text-warning"></i> {{ jitem.job.experience_required }}+ Yrs Exp</span>
+        </div>
+
+        <div class="mb-3">
+          <div class="small text-muted mb-2 fw-semibold"><i class="fa-solid fa-code me-1 text-info"></i> Required Skills:</div>
+          <div>
+            {% for sk in jitem.required_skills %}
+            <span class="skill-chip">
+              {{ sk.name }}
+            </span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="border-top border-secondary pt-3 mt-3 d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('recommendations.skill_gap_analyzer', job_id=jitem.job.id) }}" class="btn btn-outline-success btn-sm rounded-pill">
+          <i class="fa-solid fa-graduation-cap me-1"></i> Analyze Skill Gap
+        </a>
+        <a href="{{ url_for('recommendations.job_recommendations') }}" class="btn btn-primary btn-sm rounded-pill">
+          <i class="fa-solid fa-bullseye me-1"></i> Match Candidates
+        </a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5">
+    <h4 class="text-muted">No jobs currently posted.</h4>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block page_title %}Career Path & Skill Bridge Explorer{% endblock %}
+
+{% block content %}
+<!-- Selection Form -->
+<div class="glass-card mb-4">
+  <form method="GET" action="{{ url_for('recommendations.career_path_explorer') }}" class="row g-3">
+    <div class="col-md-5">
+      <label class="form-label text-light fw-semibold">Current Skill:</label>
+      <select name="start_skill" class="form-select bg-dark text-light border-secondary">
+        <option value="">-- Choose Starting Skill --</option>
+        {% for sk in skills %}
+        <option value="{{ sk.id }}" {% if start_skill == sk.id %}selected{% endif %}>
+          {{ sk.name }} ({{ sk.category }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label text-light fw-semibold">Target Skill / Role Requirement:</label>
+      <select name="target_skill" class="form-select bg-dark text-light border-secondary">
+        <option value="">-- Choose Target Skill --</option>
+        {% for sk in skills %}
+        <option value="{{ sk.id }}" {% if target_skill == sk.id %}selected{% endif %}>
+          {{ sk.name }} ({{ sk.category }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button type="submit" class="btn btn-warning text-dark w-100 py-2 fw-bold"><i class="fa-solid fa-route me-1"></i> Find Path</button>
+    </div>
+  </form>
+</div>
+
+{% if path is not none %}
+<div class="alert alert-info bg-dark border-info text-info mb-4">
+  <i class="fa-solid fa-circle-info me-2"></i> Graph Cypher Shortest Path Execution:
+  <code>MATCH p = shortestPath((s1:Skill {id: '{{ start_skill }}'})-[:RELATED_TO*..5]-(s2:Skill {id: '{{ target_skill }}'}))</code>
+</div>
+
+{% if path %}
+<div class="glass-card p-5">
+  <h4 class="fw-bold text-white mb-4"><i class="fa-solid fa-graduation-cap text-warning me-2"></i> Optimal Skill Transition Pathway ({{ path | length - 1 }} Steps)</h4>
+  
+  <div class="d-flex flex-wrap align-items-center justify-content-center gap-4 py-4">
+    {% for sk in path %}
+    <div class="text-center p-3 rounded-4 bg-dark border border-secondary shadow" style="min-width: 180px;">
+      <div class="avatar mx-auto mb-2 text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-4" 
+           style="width:56px; height:56px; background:{% if loop.first %}#10b981{% elif loop.last %}#f59e0b{% else %}#6366f1{% endif %};">
+        {% if loop.first %}<i class="fa-solid fa-play"></i>{% elif loop.last %}<i class="fa-solid fa-flag-checkered"></i>{% else %}{{ loop.index - 1 }}{% endif %}
+      </div>
+      <div class="fw-bold text-light fs-5">{{ sk.name }}</div>
+      <small class="text-muted">{{ sk.category }}</small>
+    </div>
+
+    {% if not loop.last %}
+    <div class="display-6 text-primary"><i class="fa-solid fa-arrow-right-long"></i></div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% else %}
+<div class="text-center py-5 glass-card">
+  <div class="display-3 text-muted mb-3"><i class="fa-solid fa-circle-exclamation"></i></div>
+  <h4 class="text-light">No connected skill path found between the selected skills.</h4>
+</div>
+{% endif %}
+{% else %}
+<div class="text-center py-5 glass-card">
+  <div class="display-3 text-muted mb-3"><i class="fa-solid fa-route"></i></div>
+  <h4 class="text-light">Select a starting skill and a target skill to compute the shortest learning transition graph.</h4>
+</div>
+{% endif %}
+{% endblock %}

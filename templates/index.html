@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block page_title %}Network Dashboard{% endblock %}
+
+{% block content %}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+  <div class="col">
+    <a href="{{ url_for('people.directory') }}" class="text-decoration-none">
+      <div class="glass-card stat-card">
+        <div class="stat-icon text-primary"><i class="fa-solid fa-users"></i></div>
+        <div>
+          <div class="stat-number">{{ counts.people }}</div>
+          <div class="stat-label">Professionals</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col">
+    <a href="{{ url_for('network.visualizer', type='Skill') }}" class="text-decoration-none">
+      <div class="glass-card stat-card">
+        <div class="stat-icon text-success"><i class="fa-solid fa-code"></i></div>
+        <div>
+          <div class="stat-number">{{ counts.skills }}</div>
+          <div class="stat-label">Skills</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col">
+    <a href="{{ url_for('network.visualizer', type='Company') }}" class="text-decoration-none">
+      <div class="glass-card stat-card">
+        <div class="stat-icon text-purple" style="color: #a855f7;"><i class="fa-solid fa-building"></i></div>
+        <div>
+          <div class="stat-number">{{ counts.companies }}</div>
+          <div class="stat-label">Companies</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col">
+    <a href="{{ url_for('jobs.list_jobs') }}" class="text-decoration-none">
+      <div class="glass-card stat-card">
+        <div class="stat-icon text-warning"><i class="fa-solid fa-briefcase"></i></div>
+        <div>
+          <div class="stat-number">{{ counts.jobs }}</div>
+          <div class="stat-label">Jobs</div>
+        </div>
+      </div>
+    </a>
+  </div>
+  <div class="col">
+    <a href="{{ url_for('network.visualizer') }}" class="text-decoration-none">
+      <div class="glass-card stat-card">
+        <div class="stat-icon text-info"><i class="fa-solid fa-diagram-next"></i></div>
+        <div>
+          <div class="stat-number">{{ counts.relationships }}</div>
+          <div class="stat-label">Graph Edges</div>
+        </div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Analytics Chart -->
+  <div class="col-lg-7">
+    <div class="glass-card">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-chart-bar text-primary me-2"></i>Top Skills in Network</h5>
+      <canvas id="skillsChart" height="220"></canvas>
+    </div>
+  </div>
+
+  <!-- Top Connectors -->
+  <div class="col-lg-5">
+    <div class="glass-card">
+      <h5 class="fw-bold mb-3"><i class="fa-solid fa-diagram-project text-success me-2"></i>Most Connected Influencers</h5>
+      <div class="list-group list-group-flush bg-transparent">
+        {% for conn in top_connectors %}
+        <a href="{{ url_for('people.detail', person_id=conn.person.id) }}" class="list-group-item list-group-item-action bg-transparent text-light border-secondary d-flex justify-content-between align-items-center py-2.5 px-2 rounded mb-1">
+          <div class="d-flex align-items-center gap-3">
+            <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-weight:700;">
+              {{ conn.person.name[0] }}
+            </div>
+            <div>
+              <div class="fw-bold text-white">{{ conn.person.name }}</div>
+              <small class="text-white-50">{{ conn.person.designation }}</small>
+            </div>
+          </div>
+          <span class="badge bg-indigo px-3 py-2" style="background:#6366f1;">
+            {{ conn.degree }} Connections &rarr;
+          </span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Graph Feature Cards -->
+<div class="row g-4">
+  <div class="col-md-4">
+    <div class="glass-card text-center p-4">
+      <div class="display-6 text-primary mb-3"><i class="fa-solid fa-bullseye"></i></div>
+      <h5 class="fw-bold text-white">Multi-hop Job Recommendations</h5>
+      <p class="text-muted small">Traverse <code class="text-info">(Person)-[:HAS_SKILL]->(Skill)<-[:REQUIRES]-(Job)</code> to find optimal career matches based on relationship topology.</p>
+      <a href="{{ url_for('recommendations.job_recommendations') }}" class="btn btn-outline-primary btn-sm rounded-pill px-4">Run Matcher &rarr;</a>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="glass-card text-center p-4">
+      <div class="display-6 text-success mb-3"><i class="fa-solid fa-graduation-cap"></i></div>
+      <h5 class="fw-bold text-white">Skill Gap Analyzer</h5>
+      <p class="text-muted small">Compare candidate skills against job requirements and identify exact certification learning pathways <code class="text-info">(Cert)-[:TEACHES]->(Skill)</code>.</p>
+      <a href="{{ url_for('recommendations.skill_gap_analyzer') }}" class="btn btn-outline-success btn-sm rounded-pill px-4">Analyze Gaps &rarr;</a>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="glass-card text-center p-4">
+      <div class="display-6 text-warning mb-3"><i class="fa-solid fa-circle-nodes"></i></div>
+      <h5 class="fw-bold text-white">Interactive Visualizer</h5>
+      <p class="text-muted small">Explore the entire graph canvas interactively with Vis.js. Filter nodes, inspect connections, and highlight shortest paths.</p>
+      <a href="{{ url_for('network.visualizer') }}" class="btn btn-outline-warning btn-sm rounded-pill px-4">Explore Graph &rarr;</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const ctx = document.getElementById('skillsChart').getContext('2d');
+  const skillLabels = {{ top_skills | map(attribute='skill.name') | list | tojson }};
+  const skillData = {{ top_skills | map(attribute='count') | list | tojson }};
+
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: skillLabels,
+      datasets: [{
+        label: 'Professionals & Job Requirements Count',
+        data: skillData,
+        backgroundColor: 'rgba(99, 102, 241, 0.65)',
+        borderColor: '#6366f1',
+        borderWidth: 2,
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255, 255, 255, 0.05)' } }
+      }
+    }
+  });
+</script>
+{% endblock %}

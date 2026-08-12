@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block page_title %}Professional Directory{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Controls -->
+<div class="glass-card mb-4">
+  <form method="GET" action="{{ url_for('people.directory') }}" class="row g-3 align-items-center">
+    <div class="col-md-5">
+      <div class="input-group">
+        <span class="input-group-text bg-dark border-secondary text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+        <input type="text" name="q" value="{{ query }}" class="form-control bg-dark text-light border-secondary" placeholder="Search by name, designation, city...">
+      </div>
+    </div>
+    <div class="col-md-3">
+      <input type="text" name="designation" value="{{ designation }}" class="form-control bg-dark text-light border-secondary" placeholder="Filter by Designation">
+    </div>
+    <div class="col-md-2">
+      <input type="text" name="city" value="{{ city }}" class="form-control bg-dark text-light border-secondary" placeholder="Filter by City">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button type="submit" class="btn btn-primary w-100"><i class="fa-solid fa-filter me-1"></i> Filter</button>
+      <a href="{{ url_for('people.directory') }}" class="btn btn-outline-secondary" title="Reset Filters"><i class="fa-solid fa-rotate-right"></i></a>
+    </div>
+  </form>
+</div>
+
+<!-- People Grid -->
+<div class="row g-4">
+  {% for item in people %}
+  {% set person = item.person %}
+  <div class="col-md-6 col-lg-4">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between p-4">
+      <div>
+        <!-- Profile Header -->
+        <div class="d-flex align-items-start gap-3 mb-3">
+          <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-4 flex-shrink-0" style="width: 52px; height: 52px;">
+            {{ person.name[0] }}
+          </div>
+          <div>
+            <h5 class="fw-bold text-white mb-0">{{ person.name }}</h5>
+            <div class="text-white fw-semibold small mb-1">{{ person.designation }}</div>
+            {% if item.company %}
+            <span class="badge bg-purple text-light" style="background:#8b5cf6;">
+              <i class="fa-solid fa-building me-1"></i> {{ item.company.name }}
+            </span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Info Meta -->
+        <div class="d-flex flex-wrap gap-3 small mb-3">
+          <span class="text-white fw-semibold"><i class="fa-solid fa-location-dot me-1 text-danger"></i> {{ person.city }}</span>
+          <span class="text-white-50"><i class="fa-solid fa-briefcase me-1 text-warning"></i> {{ person.experience }} Yrs Exp</span>
+          <span class="text-white-50"><i class="fa-solid fa-users me-1 text-info"></i> {{ item.connections_count }} Connections</span>
+        </div>
+
+        <!-- Skills Chips Preview -->
+        {% if item.skills %}
+        <div class="mb-3">
+          <div class="small text-muted mb-1 fw-semibold">Skills:</div>
+          <div>
+            {% for sk in item.skills[:4] %}
+            <span class="skill-chip matching">{{ sk.name }}</span>
+            {% endfor %}
+            {% if item.skills | length > 4 %}
+            <span class="badge bg-dark text-muted">+{{ item.skills | length - 4 }} more</span>
+            {% endif %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="border-top border-secondary pt-3 mt-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <a href="{{ url_for('people.detail', person_id=person.id) }}" class="btn btn-outline-info btn-sm rounded-pill px-3">
+          Profile &rarr;
+        </a>
+        <div class="d-flex gap-1">
+          <a href="{{ url_for('recommendations.job_recommendations', person_id=person.id) }}" class="btn btn-primary btn-sm rounded-pill px-3" title="Find matching jobs for this candidate">
+            <i class="fa-solid fa-bullseye me-1"></i> Jobs
+          </a>
+          <a href="{{ url_for('recommendations.friend_recommendations', person_id=person.id) }}" class="btn btn-outline-light btn-sm rounded-pill px-2" title="Friend-of-Friend Recommendations">
+            <i class="fa-solid fa-user-plus"></i>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5">
+    <div class="display-1 text-muted mb-3"><i class="fa-solid fa-user-slash"></i></div>
+    <h4 class="text-muted">No professionals found matching query.</h4>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Pagination -->
+{% if total_pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% for p in range(1, total_pages + 1) %}
+    <li class="page-item {% if p == page %}active{% endif %}">
+      <a class="page-link bg-dark text-light border-secondary" href="{{ url_for('people.directory', q=query, designation=designation, city=city, page=p) }}">{{ p }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

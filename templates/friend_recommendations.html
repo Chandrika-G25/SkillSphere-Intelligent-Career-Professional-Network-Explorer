@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block page_title %}Friend-of-Friend Recommendation Engine{% endblock %}
+
+{% block content %}
+<!-- Candidate Selection Card -->
+<div class="glass-card mb-4">
+  <form method="GET" action="{{ url_for('recommendations.friend_recommendations') }}" class="row g-3 align-items-center">
+    <div class="col-md-9">
+      <label class="form-label text-light fw-semibold">Select Professional:</label>
+      <select name="person_id" class="form-select bg-dark text-light border-secondary">
+        <option value="">-- Choose Professional --</option>
+        {% for p in people %}
+        <option value="{{ p.id }}" {% if selected_person_id == p.id %}selected{% endif %}>
+          {{ p.name }} ({{ p.designation }} - {{ p.city }})
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3 d-flex align-items-end">
+      <button type="submit" class="btn btn-info text-white w-100 py-2"><i class="fa-solid fa-user-plus me-1"></i> Discover Network</button>
+    </div>
+  </form>
+</div>
+
+{% if selected_person %}
+<div class="alert alert-info bg-dark border-info text-info mb-4">
+  <i class="fa-solid fa-circle-info me-2"></i> Graph Traversal Executed:
+  <code>MATCH (p:Person {id: '{{ selected_person.id }}'})-[:KNOWS]->(f:Person)-[:KNOWS]->(fof:Person) WHERE NOT (p)-[:KNOWS]->(fof)</code>
+</div>
+
+<div class="row g-4">
+  {% for rec in friends %}
+  <div class="col-md-6 col-lg-4">
+    <div class="glass-card h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex align-items-center gap-3 mb-3">
+          <div class="avatar bg-info text-white rounded-circle d-flex align-items-center justify-content-center fw-bold fs-4" style="width: 50px; height: 50px;">
+            {{ rec.person.name[0] }}
+          </div>
+          <div>
+            <h5 class="fw-bold text-white mb-0">{{ rec.person.name }}</h5>
+            <small class="text-white fw-bold">{{ rec.person.designation }}</small>
+          </div>
+        </div>
+
+        <div class="text-white fw-semibold small mb-2"><i class="fa-solid fa-location-dot me-2 text-danger"></i> {{ rec.person.city }}</div>
+        
+        <div class="badge bg-indigo px-3 py-2 mb-3" style="background:#6366f1;">
+          <i class="fa-solid fa-users me-1"></i> {{ rec.mutual_count }} Mutual Connections
+        </div>
+
+        <!-- Mutual Friends Avatars -->
+        <div class="mb-3">
+          <div class="small text-muted mb-1 fw-semibold">Mutual Friends:</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for m in rec.mutual_friends[:4] %}
+            <span class="badge bg-secondary text-light">{{ m.name }}</span>
+            {% endfor %}
+            {% if rec.mutual_friends | length > 4 %}
+            <span class="badge bg-dark text-muted">+{{ rec.mutual_friends | length - 4 }} more</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Shared Skills -->
+        {% if rec.shared_skills %}
+        <div class="mb-2">
+          <div class="small text-muted mb-1 fw-semibold">Shared Skills:</div>
+          <div>
+            {% for sk in rec.shared_skills %}
+            <span class="skill-chip matching">{{ sk.name }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="border-top border-secondary pt-3 mt-3 d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('people.detail', person_id=rec.person.id) }}" class="btn btn-outline-info btn-sm rounded-pill px-3">
+          View Profile &rarr;
+        </a>
+      </div>
+    </div>
+  </div>
+  {% else %}
+  <div class="col-12 text-center py-5">
+    <h4 class="text-muted">No 2nd-degree friend recommendations found.</h4>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5 glass-card">
+  <div class="display-3 text-muted mb-3"><i class="fa-solid fa-user-plus"></i></div>
+  <h4 class="text-light">Select a professional from the dropdown above to discover friend-of-friend connections.</h4>
+</div>
+{% endif %}
+{% endblock %}
